@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenSpace Spatiotemporal Log-Log Navigator</title>
-  
-  <script src="https://unpkg.com/openspace-api-js@latest/dist/openspace-api.js" 
+  <title>OpenSpace Stommel &amp; Depth Navigator</title>
+
+  <script src="https://unpkg.com/openspace-api-js@latest/dist/openspace-api.js"
           onerror="console.warn('CDN offline or blocked. Falling back to native WebSocket driver.');"></script>
-  
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -20,22 +20,22 @@
       overflow: hidden;
     }
     header {
-      padding: 10px 20px;
+      padding: 8px 18px;
       background: #161b22;
       border-bottom: 1px solid #30363d;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
-    h1 { font-size: 1.05rem; font-weight: 600; color: #58a6ff; }
+    h1 { font-size: 1.0rem; font-weight: 600; color: #58a6ff; }
     .status-container {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .header-control {
       display: inline-flex;
@@ -45,15 +45,15 @@
       border: 1px solid #30363d;
       border-radius: 6px;
       padding: 3px 8px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: #8b949e;
     }
     .header-control input[type="number"] {
-      width: 56px;
+      width: 52px;
       background: transparent;
       border: none;
       color: #e0e6ed;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       outline: none;
       text-align: center;
@@ -64,16 +64,16 @@
       margin: 0;
     }
     .header-control input[type="range"] {
-      width: 82px;
+      width: 78px;
       accent-color: #58a6ff;
       cursor: pointer;
     }
     #fov-val {
-      min-width: 34px;
+      min-width: 30px;
       text-align: right;
       color: #e0e6ed;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-variant-numeric: tabular-nums;
     }
     .mini-btn {
@@ -82,7 +82,7 @@
       border: 1px solid #30363d;
       border-radius: 4px;
       padding: 2px 7px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 500;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -94,10 +94,11 @@
     }
     .mini-btn.auto-active {
       border-color: #1f6feb;
+      background: rgba(31, 111, 235, 0.16);
       color: #58a6ff;
     }
     #sync-badge {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       padding: 3px 8px;
       border-radius: 10px;
       background: #21262d;
@@ -107,51 +108,100 @@
       gap: 6px;
       border: 1px solid #30363d;
     }
-    #sync-badge.active {
-      color: #58a6ff;
-      border-color: #1f6feb;
-    }
+    #sync-badge.active { color: #58a6ff; border-color: #1f6feb; }
     .pulse-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: #8b949e;
     }
-    #sync-badge.active .pulse-dot {
-      background: #58a6ff;
-      box-shadow: 0 0 6px #58a6ff;
-    }
+    #sync-badge.active .pulse-dot { background: #58a6ff; box-shadow: 0 0 6px #58a6ff; }
     #status-badge {
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       padding: 4px 10px;
       border-radius: 12px;
       background: #3d1a1a;
       color: #ff7b72;
       transition: all 0.3s ease;
     }
-    #status-badge.connected {
-      background: #123d1c;
-      color: #56d364;
-    }
+    #status-badge.connected { background: #123d1c; color: #56d364; }
 
-    /* --- Main Chart Canvas Area --- */
-    #container {
+    /* --- Stacked Dual-Plot Area --- */
+    #charts-wrapper {
       flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+      background: #090c11;
+    }
+    .plot-pane {
       position: relative;
       width: 100%;
       min-height: 0;
       overflow: hidden;
     }
-    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    #stommel-pane {
+      flex: 1.05;
+      border-bottom: 1px solid #262c36;
+    }
+    #depth-pane {
+      flex: 0.95;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* --- Floating Depth Axis Switcher --- */
+    #depth-toolbar {
+      position: absolute;
+      top: 8px;
+      right: 36px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .axis-mode-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(13, 17, 23, 0.92);
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .axis-mode-label {
+      font-size: 0.67rem;
+      color: #6e7681;
+      padding: 2px 6px 2px 8px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    .axis-mode-btn {
+      background: transparent;
+      border: none;
+      border-left: 1px solid #262c36;
+      color: #8b949e;
+      font-size: 0.70rem;
+      font-weight: 500;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .axis-mode-btn:hover { color: #c9d1d9; background: rgba(48, 54, 61, 0.4); }
+    .axis-mode-btn.active { background: #1f6feb; color: #ffffff; font-weight: 600; }
 
     /* --- Bottom Control & Readout Deck --- */
     #control-deck {
       background: #12161f;
       border-top: 1px solid #30363d;
-      padding: 10px 20px;
+      padding: 8px 18px 10px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       flex-shrink: 0;
     }
     .deck-top-row {
@@ -159,73 +209,62 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
-    .legend-group {
+    .legend-group, .right-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
-    .right-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    #csv-status {
-      font-size: 0.75rem;
-      color: #8b949e;
-    }
-    #csv-status.error {
-      color: #ff7b72;
-    }
+    #csv-status { font-size: 0.74rem; color: #8b949e; }
+    #csv-status.error { color: #ff7b72; }
     .toggle-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 14px;
       border: 1px solid #30363d;
       background: #161b22;
       color: #c9d1d9;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       cursor: pointer;
       user-select: none;
-      transition: all 0.15s ease;
     }
-    .toggle-btn:hover {
-      border-color: #58a6ff;
+    .toggle-btn:hover { border-color: #58a6ff; }
+    .toggle-btn.inactive { opacity: 0.38; background: #0d1117; text-decoration: line-through; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .swatch.dashed { background: transparent; border: 1.5px dashed #a3adb8; }
+    .ref-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #21262d;
+      color: #58a6ff;
+      border: 1px solid #30363d;
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
     }
-    .toggle-btn.inactive {
-      opacity: 0.4;
-      background: #0d1117;
-      text-decoration: line-through;
-    }
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-    .swatch.dashed {
-      background: transparent;
-      border: 1.5px dashed #a3adb8;
-    }
+    .ref-btn:hover { background: #292f38; border-color: #58a6ff; }
 
     /* --- Hover Readout Box --- */
     #readout-panel {
       width: 100%;
       min-height: 54px;
-      max-height: 54px;
+      max-height: 62px;
       background: #0d1117;
       border: 1px solid #262c36;
       border-radius: 6px;
       padding: 6px 12px;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       overflow-y: auto;
     }
     #cursor-coords {
@@ -234,67 +273,33 @@
       font-variant-numeric: tabular-nums;
       border-right: 1px solid #30363d;
       padding-right: 12px;
-      padding-top: 2px;
       flex-shrink: 0;
+      line-height: 1.35;
     }
-    #cursor-coords strong {
-      color: #c9d1d9;
-      font-weight: 600;
-    }
-    #hovered-items {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
+    #cursor-coords strong { color: #c9d1d9; font-weight: 600; }
+    #hovered-items { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .phenom-pill {
       padding: 2px 8px;
       border-radius: 4px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 500;
       border: 1px solid transparent;
       white-space: nowrap;
     }
-    .placeholder-text {
-      color: #6e7681;
-      font-style: italic;
-      font-size: 0.76rem;
-      padding-top: 2px;
-    }
-
-    /* --- Reference Figure Button --- */
-    .ref-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 6px;
-      background: #21262d;
-      color: #58a6ff;
-      border: 1px solid #30363d;
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 500;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .ref-btn:hover {
-      background: #292f38;
-      border-color: #58a6ff;
-    }
+    .placeholder-text { color: #6e7681; font-style: italic; font-size: 0.75rem; }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>OpenSpace Stommel Diagram Navigator</h1>
+    <h1>OpenSpace Stommel &amp; Depth Navigator</h1>
     <div class="status-container">
-      <div class="header-control" title="Camera Horizontal Field of View (auto-synced from OpenSpace when available, or drag to override/push)">
+      <div class="header-control" title="Camera Horizontal Field of View">
         <label for="fov-slider">H-FoV:</label>
         <input type="range" id="fov-slider" min="10" max="140" step="1" value="80" />
         <span id="fov-val">80°</span>
         <button id="fov-auto-btn" class="mini-btn auto-active" type="button" title="Toggle live FoV sync from OpenSpace">Auto</button>
+        <button id="click-sets-fov-btn" class="mini-btn" type="button" title="When enabled, clicking the top plot sets both Time and Camera Distance/FoV Scale">Click Sets FoV: Off</button>
       </div>
       <div class="header-control" title="OpenSpace WebSocket Port">
         <label for="port-input">Port:</label>
@@ -305,49 +310,56 @@
         <span class="pulse-dot"></span>
         <span id="sync-text">Sync: Idle</span>
       </div>
-      <div id="status-badge">Connecting to OpenSpace...</div>
+      <div id="status-badge">Connecting...</div>
     </div>
   </header>
 
-  <div id="container">
-    <canvas id="chart"></canvas>
+  <div id="charts-wrapper">
+    <!-- Top Plot: Temporal (X) vs Spatial Scale (Y) -->
+    <div id="stommel-pane" class="plot-pane">
+      <canvas id="stommel-chart"></canvas>
+    </div>
+
+    <!-- Bottom Plot: Shared Temporal (X) vs Ocean Depth (Y) -->
+    <div id="depth-pane" class="plot-pane">
+      <div id="depth-toolbar">
+        <div class="axis-mode-group" title="Switch Ocean Depth Y-Axis Scaling">
+          <span class="axis-mode-label">Depth Axis:</span>
+          <button type="button" class="axis-mode-btn active" data-axis-mode="log">Log</button>
+          <button type="button" class="axis-mode-btn" data-axis-mode="linear">Linear</button>
+          <button type="button" class="axis-mode-btn" data-axis-mode="split" title="Top 50%: Linear 0–300 m | Bottom 50%: Linear 300–6500 m">Split 300m</button>
+        </div>
+      </div>
+      <canvas id="depth-chart"></canvas>
+    </div>
   </div>
 
   <div id="control-deck">
     <div class="deck-top-row">
       <div class="legend-group" id="category-toggles">
         <button class="toggle-btn" data-cat="biological">
-          <span class="swatch" style="background: #56d364;"></span>
-          Biological
+          <span class="swatch" style="background: #56d364;"></span>Biological
         </button>
         <button class="toggle-btn" data-cat="physical">
-          <span class="swatch" style="background: #6cb6ff;"></span>
-          Physical
+          <span class="swatch" style="background: #6cb6ff;"></span>Physical
         </button>
         <button class="toggle-btn" data-cat="coupled">
-          <span class="swatch" style="background: #b8e986;"></span>
-          Coupled Physico-Chem &amp; Bio
+          <span class="swatch" style="background: #b8e986;"></span>Coupled Physico-Chem &amp; Bio
         </button>
         <button class="toggle-btn" data-cat="models">
-          <span class="swatch dashed"></span>
-          Models (1–9)
+          <span class="swatch dashed"></span>Models (1–9)
         </button>
       </div>
 
       <div class="right-actions">
         <span id="csv-status">Loading CSV...</span>
-        <button id="reload-csv-btn" class="ref-btn" type="button" title="Re-fetch phenomena.csv">Reload CSV</button>
-        <a href="./stommel-figure.png" target="_blank" rel="noopener noreferrer" class="ref-btn" title="Open original reference figure in a new tab">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.75-3.75-1.543-1.543A.25.25 0 0 1 10.604 1Z"/>
-          </svg>
-          Reference Figure
-        </a>
+        <button id="reload-csv-btn" class="ref-btn" type="button">Reload CSV</button>
+        <a href="./stommel-figure.png" target="_blank" rel="noopener noreferrer" class="ref-btn">Reference Figure</a>
       </div>
     </div>
 
     <div id="readout-panel">
-      <div id="cursor-coords">Hover chart to inspect</div>
+      <div id="cursor-coords">Hover either chart to inspect</div>
       <div id="hovered-items">
         <span class="placeholder-text">No phenomena under cursor</span>
       </div>
@@ -355,13 +367,33 @@
   </div>
 
   <script>
-    // --- CSV Configuration ---
-    // If hosting on GitHub Pages, './phenomena.csv' automatically reads from the same repo.
-    // To pull directly from a separate GitHub repo/branch, replace with the raw URL:
-    // const CSV_URL = 'https://raw.githubusercontent.com/<user>/<repo>/<branch>/phenomena.csv';
+    // =========================================================================
+    // 1. CONFIGURATION & SHARED AXIS GEOMETRY
+    // =========================================================================
     const CSV_URL = './phenomena.csv';
 
-    // --- Engine & Sync State ---
+    // Shared Horizontal Time Axis: 10^0 s (1 s) to 10^10 s (~Century)
+    const SHARED_PLOT_LEFT = 108;
+    const SHARED_PLOT_RIGHT_PAD = 32;
+    const minLogT = 0, maxLogT = 10;
+
+    // Top Plot Vertical Spatial Scale Axis: 10^-6 m (1 µm) to 10^9 m (1M km)
+    const minLogS = -6, maxLogS = 9;
+
+    // Bottom Plot Vertical Depth Axis
+    let depthAxisMode = 'log'; // 'log' | 'linear' | 'split'
+    const LOG_MIN_DEPTH = 1.0;
+    const LOG_MAX_DEPTH = 10000.0;
+    const LINEAR_MIN_DEPTH = 0.0;
+    const LINEAR_MAX_DEPTH = 6500.0;
+    const SPLIT_KNEE_DEPTH = 300.0;
+    const SPLIT_GAP_PX = 10;
+
+    const EARTH_SPHERE_R = 6378137.0;
+
+    // =========================================================================
+    // 2. ENGINE, OPENSPACE CONNECTION & SYNC STATE
+    // =========================================================================
     let currentPort = 4682;
     let openspaceApiInstance = null;
     let openspace = null;
@@ -372,14 +404,38 @@
 
     let syncInterval = null;
     let userClickTimer = null;
-    let glideAnimFrame = null;
     let isUserInteracting = false;
 
-    // Camera Horizontal FoV (degrees) & live surface distance tracking
     let horizontalFovDeg = 80;
     let autoSyncFov = true;
+    let clickSetsFov = false; // OFF by default per spec
     let resolvedFovProperty = null;
     let lastKnownDistanceMeters = 300000;
+
+    let cameraGeo = {
+      lat: 0.0,
+      lon: 0.0,
+      altitude: 300000,
+      depth: 0,
+      anchor: "Earth"
+    };
+
+    // Current reticle state in data space
+    let activeState = {
+      logT: 4.3,
+      logS: Math.log10(2 * 300000 * Math.tan((80 * Math.PI) / 360))
+    };
+
+    // Shared cursor / crosshair & hover highlight state
+    let hoverState = {
+      activePlot: null, // 'stommel' | 'depth' | null
+      x: 0,
+      y: 0,
+      logT: null,
+      logS: null,
+      depth: null
+    };
+    let hoveredPhenomenaSet = new Set();
 
     const FOV_PROPERTY_CANDIDATES = [
       "NavigationHandler.OrbitalNavigator.Camera.HorizontalFov",
@@ -398,12 +454,29 @@
       return denom > 0 ? Math.max(1e-9, scaleMeters / denom) : scaleMeters;
     }
 
+    function extractVec3(obj) {
+      if (!obj) return null;
+      if (Array.isArray(obj) && obj.length >= 3) return [Number(obj[0]), Number(obj[1]), Number(obj[2])];
+      if (typeof obj === 'object') {
+        if ('1' in obj && '2' in obj && '3' in obj) return [Number(obj['1']), Number(obj['2']), Number(obj['3'])];
+        if ('0' in obj && '1' in obj && '2' in obj) return [Number(obj['0']), Number(obj['1']), Number(obj['2'])];
+        if ('x' in obj && 'y' in obj && 'z' in obj) return [Number(obj.x), Number(obj.y), Number(obj.z)];
+      }
+      return null;
+    }
+
+    function sphericalGeoToCartesian(latDeg, lonDeg, radialOffsetMeters) {
+      const latRad = (latDeg * Math.PI) / 180.0;
+      const lonRad = (lonDeg * Math.PI) / 180.0;
+      const r = EARTH_SPHERE_R + radialOffsetMeters;
+      const cosLat = Math.cos(latRad);
+      return [r * cosLat * Math.cos(lonRad), r * cosLat * Math.sin(lonRad), r * Math.sin(latRad)];
+    }
+
     function getConfiguredPort() {
       const input = document.getElementById('port-input');
       const parsed = parseInt(input.value, 10);
-      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
-        return parsed;
-      }
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) return parsed;
       input.value = currentPort;
       return currentPort;
     }
@@ -414,19 +487,24 @@
       document.getElementById('fov-val').textContent = `${Math.round(horizontalFovDeg)}°`;
     }
 
-    function updateFovAutoButton() {
-      const btn = document.getElementById('fov-auto-btn');
-      btn.classList.toggle('auto-active', autoSyncFov);
-      btn.textContent = autoSyncFov ? 'Auto' : 'Manual';
+    function updateStatus(connected, message) {
+      isConnected = connected;
+      const badge = document.getElementById('status-badge');
+      badge.textContent = message;
+      badge.classList.toggle('connected', connected);
+      if (connected) startReverseSync();
+      else stopReverseSync();
+    }
+
+    function setSyncStatus(active, text) {
+      const syncBadge = document.getElementById('sync-badge');
+      document.getElementById('sync-text').textContent = text;
+      syncBadge.classList.toggle('active', active);
     }
 
     async function fetchOpenSpaceHorizontalFov() {
       if (!openspace || typeof openspace.getPropertyValue !== 'function') return null;
-
-      const candidates = resolvedFovProperty
-        ? [resolvedFovProperty]
-        : FOV_PROPERTY_CANDIDATES;
-
+      const candidates = resolvedFovProperty ? [resolvedFovProperty] : FOV_PROPERTY_CANDIDATES;
       for (const propPath of candidates) {
         try {
           const res = await openspace.getPropertyValue(propPath);
@@ -435,9 +513,7 @@
             resolvedFovProperty = propPath;
             return val;
           }
-        } catch (e) {
-          // Try next candidate path
-        }
+        } catch (e) {}
       }
       return null;
     }
@@ -445,163 +521,64 @@
     async function pushHorizontalFovToOpenSpace(fovDeg) {
       if (!isConnected) return;
       const propPath = resolvedFovProperty || FOV_PROPERTY_CANDIDATES[0];
-
       if (openspace && typeof openspace.setPropertyValueSingle === 'function') {
-        try {
-          await openspace.setPropertyValueSingle(propPath, fovDeg);
-          return;
-        } catch (e) {
-          // Fall through to Lua script if needed
-        }
+        try { await openspace.setPropertyValueSingle(propPath, fovDeg); return; } catch (e) {}
       }
-
       if (nativeSocket && nativeSocket.readyState === WebSocket.OPEN) {
-        const luaScript = `openspace.setPropertyValueSingle("${propPath}", ${fovDeg});`;
         nativeSocket.send(JSON.stringify({
-          topic: 0,
-          type: "luascript",
-          payload: { script: luaScript }
+          topic: 0, type: "luascript",
+          payload: { script: `openspace.setPropertyValueSingle("${propPath}", ${fovDeg});` }
         }));
       }
     }
 
-    function updateStatus(connected, message) {
-      isConnected = connected;
-      const badge = document.getElementById('status-badge');
-      badge.textContent = message;
-      if (connected) {
-        badge.classList.add('connected');
-        startReverseSync();
-      } else {
-        badge.classList.remove('connected');
-        stopReverseSync();
-      }
-    }
-
-    function setSyncStatus(active, text) {
-      const syncBadge = document.getElementById('sync-badge');
-      const syncText = document.getElementById('sync-text');
-      syncText.textContent = text;
-      syncBadge.classList.toggle('active', active);
-    }
-
-    function glideReticleTo(targetLogX, targetLogY, durationMs = 450) {
-      if (glideAnimFrame) cancelAnimationFrame(glideAnimFrame);
-
-      const startLogX = activeState.logX;
-      const startLogY = activeState.logY;
-      const deltaX = targetLogX - startLogX;
-      const deltaY = targetLogY - startLogY;
-
-      if (Math.abs(deltaX) < 0.005 && Math.abs(deltaY) < 0.005) {
-        activeState = { logX: targetLogX, logY: targetLogY };
-        drawChart();
-        return;
-      }
-
-      const startTime = performance.now();
-      function step(now) {
-        const t = Math.min(1, (now - startTime) / durationMs);
-        const ease = 1 - Math.pow(1 - t, 3);
-        activeState = {
-          logX: startLogX + deltaX * ease,
-          logY: startLogY + deltaY * ease
-        };
-        drawChart();
-        if (t < 1) {
-          glideAnimFrame = requestAnimationFrame(step);
-        } else {
-          glideAnimFrame = null;
-        }
-      }
-      glideAnimFrame = requestAnimationFrame(step);
-    }
-
-    // --- Reverse Sync Loop ---
     function startReverseSync() {
       if (syncInterval) clearInterval(syncInterval);
       setSyncStatus(true, "Sync: Live");
 
       syncInterval = setInterval(async () => {
-        if (!isConnected || isUserInteracting) return;
-
-        if (openspace) {
-          try {
-            let surfaceAltitude = null;
-
-            if (openspace.navigation && openspace.navigation.distanceToFocusBoundingSphere) {
-              surfaceAltitude = await openspace.navigation.distanceToFocusBoundingSphere();
+        if (!isConnected || isUserInteracting || !openspace) return;
+        try {
+          if (autoSyncFov) {
+            const liveFov = await fetchOpenSpaceHorizontalFov();
+            if (typeof liveFov === 'number' && Math.abs(liveFov - horizontalFovDeg) > 0.25) {
+              setHorizontalFovUI(liveFov);
             }
-
-            if (autoSyncFov) {
-              const liveFov = await fetchOpenSpaceHorizontalFov();
-              if (typeof liveFov === 'number' && Math.abs(liveFov - horizontalFovDeg) > 0.25) {
-                setHorizontalFovUI(liveFov);
-              }
-            }
-
-            const deltaTime = await openspace.time.deltaTime();
-
-            if (typeof surfaceAltitude === 'number' && typeof deltaTime === 'number') {
-              const safeDistance = Math.max(1e-6, surfaceAltitude);
-              lastKnownDistanceMeters = safeDistance;
-              const visibleScale = distanceToSpatialScale(safeDistance, horizontalFovDeg);
-              updateChartStateFromOpenSpace(visibleScale, Math.abs(deltaTime));
-            }
-          } catch (e) {
-            // Ignore minor timing gap during camera transition
           }
-        }
+          if (openspace.navigation && openspace.navigation.distanceToFocusBoundingSphere) {
+            const d = await openspace.navigation.distanceToFocusBoundingSphere();
+            if (typeof d === 'number' && Number.isFinite(d)) {
+              lastKnownDistanceMeters = Math.max(1e-6, d);
+              const visibleScale = distanceToSpatialScale(lastKnownDistanceMeters, horizontalFovDeg);
+              activeState.logS = Math.max(minLogS, Math.min(maxLogS, Math.log10(Math.max(visibleScale, Math.pow(10, minLogS)))));
+            }
+          }
+          const deltaTime = await openspace.time.deltaTime();
+          if (typeof deltaTime === 'number') {
+            activeState.logT = Math.max(minLogT, Math.min(maxLogT, Math.log10(Math.max(Math.abs(deltaTime), Math.pow(10, minLogT)))));
+          }
+          drawAll();
+        } catch (e) {}
       }, 150);
     }
 
     function stopReverseSync() {
-      if (syncInterval) {
-        clearInterval(syncInterval);
-        syncInterval = null;
-      }
+      if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
       setSyncStatus(false, "Sync: Offline");
     }
 
-    function updateChartStateFromOpenSpace(spatialScaleMeters, deltaTimeSeconds) {
-      let logX = Math.log10(Math.max(spatialScaleMeters, Math.pow(10, minLogX)));
-      logX = Math.max(minLogX, Math.min(maxLogX, logX));
-
-      let logY = Math.log10(Math.max(deltaTimeSeconds, Math.pow(10, minLogY)));
-      logY = Math.max(minLogY, Math.min(maxLogY, logY));
-
-      if (Math.abs(activeState.logX - logX) > 0.01 || Math.abs(activeState.logY - logY) > 0.01) {
-        if (glideAnimFrame) cancelAnimationFrame(glideAnimFrame);
-        activeState = { logX, logY };
-        drawChart();
-      }
-    }
-
-    // --- Connection Setup & Teardown ---
     function teardownConnections() {
       connectionGeneration++;
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
       stopReverseSync();
       openspace = null;
       resolvedFovProperty = null;
-
       if (openspaceApiInstance && typeof openspaceApiInstance.disconnect === 'function') {
-        try {
-          openspaceApiInstance.disconnect();
-        } catch (e) { /* ignore */ }
+        try { openspaceApiInstance.disconnect(); } catch (e) {}
       }
       openspaceApiInstance = null;
-
       if (nativeSocket) {
-        try {
-          nativeSocket.onopen = null;
-          nativeSocket.onclose = null;
-          nativeSocket.onerror = null;
-          nativeSocket.close();
-        } catch (e) { /* ignore */ }
+        try { nativeSocket.onopen = null; nativeSocket.onclose = null; nativeSocket.onerror = null; nativeSocket.close(); } catch (e) {}
         nativeSocket = null;
       }
     }
@@ -609,166 +586,143 @@
     function initOpenSpaceConnection(portOverride) {
       teardownConnections();
       const gen = connectionGeneration;
-
       currentPort = portOverride || getConfiguredPort();
-      try {
-        localStorage.setItem('openspace_stommel_port', String(currentPort));
-      } catch (e) { /* ignore storage restrictions */ }
-
-      updateStatus(false, `Connecting to OpenSpace (Port ${currentPort})...`);
+      try { localStorage.setItem('openspace_stommel_port', String(currentPort)); } catch (e) {}
+      updateStatus(false, `Connecting (Port ${currentPort})...`);
 
       if (typeof window.openspaceApi === 'function') {
         try {
-          console.log(`Initializing via openspaceApi library on port ${currentPort}...`);
           const api = window.openspaceApi('localhost', currentPort);
           openspaceApiInstance = api;
-
           api.onConnect(async () => {
             if (gen !== connectionGeneration) return;
             try {
               openspace = await api.library();
               if (gen !== connectionGeneration) return;
-              updateStatus(true, `Connected to OpenSpace (Port ${currentPort} - API)`);
+              updateStatus(true, `Connected (Port ${currentPort} - API)`);
             } catch (err) {
               if (gen !== connectionGeneration) return;
-              console.error("API handshake error, falling back to native WS:", err);
               initNativeWebSocket(currentPort, gen);
             }
           });
-
           api.onDisconnect(() => {
             if (gen !== connectionGeneration) return;
-            updateStatus(false, `Disconnected from OpenSpace (Port ${currentPort})`);
+            updateStatus(false, `Disconnected (Port ${currentPort})`);
           });
-
           api.connect();
           return;
-        } catch (e) {
-          console.warn("Library connection failed, falling back to native WebSocket:", e);
-        }
+        } catch (e) {}
       }
-
       initNativeWebSocket(currentPort, gen);
     }
 
     function initNativeWebSocket(port, gen) {
       if (gen !== connectionGeneration) return;
-      console.log(`Initializing native WebSocket driver on ws://localhost:${port}/...`);
-      
       try {
         nativeSocket = new WebSocket(`ws://localhost:${port}/`);
-
-        nativeSocket.onopen = () => {
-          if (gen !== connectionGeneration) return;
-          updateStatus(true, `Connected to OpenSpace (Port ${port} - Native WS)`);
-        };
-
+        nativeSocket.onopen = () => { if (gen === connectionGeneration) updateStatus(true, `Connected (Port ${port} - Native WS)`); };
         nativeSocket.onclose = () => {
           if (gen !== connectionGeneration) return;
-          updateStatus(false, `Disconnected (Port ${port}, retrying in 3s...)`);
+          updateStatus(false, `Disconnected (Port ${port}, retrying...)`);
           reconnectTimer = setTimeout(() => initNativeWebSocket(port, gen), 3000);
         };
-
-        nativeSocket.onerror = (err) => {
-          if (gen !== connectionGeneration) return;
-          console.error("WebSocket error:", err);
-          updateStatus(false, `Connection Error (Port ${port})`);
-        };
-      } catch (err) {
-        console.error("Failed to establish WebSocket connection:", err);
-      }
+        nativeSocket.onerror = () => { if (gen === connectionGeneration) updateStatus(false, `Connection Error (Port ${port})`); };
+      } catch (err) { console.error(err); }
     }
 
-    async function executeOpenSpaceCommands(targetDistanceMeters, deltaTimeSeconds) {
-      if (!isConnected) {
-        console.warn("Cannot send command: OpenSpace is not connected.");
-        return;
-      }
-
+    async function setOpenSpaceTimeAndOptionalScale(deltaTimeSeconds, optionalDistanceMeters = null) {
+      if (!isConnected) return;
       isUserInteracting = true;
-      setSyncStatus(true, "Sync: Command Active");
-
+      setSyncStatus(true, optionalDistanceMeters ? "Sync: Setting Time & Scale" : "Sync: Setting Time");
       if (userClickTimer) clearTimeout(userClickTimer);
-      userClickTimer = setTimeout(async () => {
-        isUserInteracting = false;
-        setSyncStatus(true, "Sync: Live");
-
-        if (openspace) {
-          try {
-            let actualDist = null;
-            if (openspace.navigation && openspace.navigation.distanceToFocusBoundingSphere) {
-              actualDist = await openspace.navigation.distanceToFocusBoundingSphere();
-            }
-            const actualDt = await openspace.time.deltaTime();
-            if (typeof actualDist === 'number' && typeof actualDt === 'number') {
-              const safeDist = Math.max(1e-6, actualDist);
-              lastKnownDistanceMeters = safeDist;
-              const actualScale = distanceToSpatialScale(safeDist, horizontalFovDeg);
-              const settledLogX = Math.max(minLogX, Math.min(maxLogX, Math.log10(Math.max(actualScale, Math.pow(10, minLogX)))));
-              const settledLogY = Math.max(minLogY, Math.min(maxLogY, Math.log10(Math.max(Math.abs(actualDt), Math.pow(10, minLogY)))));
-              glideReticleTo(settledLogX, settledLogY, 450);
-            }
-          } catch (e) { /* ignore */ }
-        }
-      }, 2200);
-
-      console.log(`Zooming to Distance: ${targetDistanceMeters.toExponential(2)}m (FoV ${horizontalFovDeg.toFixed(1)}°), DeltaTime: ${deltaTimeSeconds.toFixed(1)}s/s`);
+      userClickTimer = setTimeout(() => { isUserInteracting = false; setSyncStatus(true, "Sync: Live"); }, 1800);
 
       if (openspace) {
         try {
           await openspace.time.setDeltaTime(deltaTimeSeconds);
-          if (openspace.navigation && openspace.navigation.zoomToDistance) {
-            await openspace.navigation.zoomToDistance(targetDistanceMeters);
+          if (optionalDistanceMeters !== null && openspace.navigation && openspace.navigation.zoomToDistance) {
+            await openspace.navigation.zoomToDistance(optionalDistanceMeters);
           }
           return;
-        } catch (err) {
-          console.error("Error sending via API library:", err);
-        }
+        } catch (e) {}
       }
-
       if (nativeSocket && nativeSocket.readyState === WebSocket.OPEN) {
-        const luaScript = `openspace.time.setDeltaTime(${deltaTimeSeconds}); openspace.navigation.zoomToDistance(${targetDistanceMeters});`;
-        const payload = {
-          topic: 0,
-          type: "luascript",
-          payload: { script: luaScript }
-        };
-        nativeSocket.send(JSON.stringify(payload));
+        let script = `openspace.time.setDeltaTime(${deltaTimeSeconds});`;
+        if (optionalDistanceMeters !== null) script += ` openspace.navigation.zoomToDistance(${optionalDistanceMeters});`;
+        nativeSocket.send(JSON.stringify({ topic: 0, type: "luascript", payload: { script } }));
       }
     }
 
-    // --- Chart Range Definitions (Log10 scale) ---
-    const minLogX = -6, maxLogX = 9;
-    const minLogY = 0, maxLogY = 10;
+    async function diveToOceanDepth(targetDepthMeters) {
+      const clampedTarget = Math.max(0.5, targetDepthMeters);
+      cameraGeo.altitude = -clampedTarget;
+      cameraGeo.depth = clampedTarget;
+      drawAll();
 
+      if (!isConnected) return;
+      isUserInteracting = true;
+      setSyncStatus(true, "Sync: Diving to Depth");
+      if (userClickTimer) clearTimeout(userClickTimer);
+      userClickTimer = setTimeout(() => { isUserInteracting = false; setSyncStatus(true, "Sync: Live"); }, 1500);
+
+      const [cx, cy, cz] = sphericalGeoToCartesian(cameraGeo.lat, cameraGeo.lon, -clampedTarget);
+
+      if (openspace && openspace.navigation && openspace.navigation.getNavigationState && openspace.navigation.setNavigationState) {
+        try {
+          const st = await openspace.navigation.getNavigationState();
+          const updated = { Anchor: (st && st.Anchor) || "Earth", Position: [cx, cy, cz] };
+          if (st && st.Aim) updated.Aim = st.Aim;
+          if (st && st.ReferenceFrame) updated.ReferenceFrame = st.ReferenceFrame;
+          if (st && typeof st.Pitch === 'number') updated.Pitch = st.Pitch;
+          if (st && typeof st.Yaw === 'number') updated.Yaw = st.Yaw;
+          if (st && typeof st.Roll === 'number') updated.Roll = st.Roll;
+          if (st && st.Up) updated.Up = st.Up;
+          await openspace.navigation.setNavigationState(updated);
+          return;
+        } catch (e) {}
+      }
+
+      const luaScript = `local st = openspace.navigation.getNavigationState(); if st then st.Position = { ${cx}, ${cy}, ${cz} }; openspace.navigation.setNavigationState(st); end`;
+      if (nativeSocket && nativeSocket.readyState === WebSocket.OPEN) {
+        nativeSocket.send(JSON.stringify({ topic: 0, type: "luascript", payload: { script: luaScript } }));
+      }
+    }
+
+    // =========================================================================
+    // 3. CATEGORY STYLES & CSV PARSER
+    // =========================================================================
     const categoryStyles = {
       biological: {
-        label: "Biological processes",
         fill: "rgba(86, 211, 100, 0.16)",
+        fillHi: "rgba(86, 211, 100, 0.38)",
+        rgb: "86, 211, 100",
         stroke: "#56d364",
         text: "#7ee787",
         pillBg: "rgba(86, 211, 100, 0.15)",
         dashed: false
       },
       physical: {
-        label: "Physical processes",
         fill: "rgba(108, 182, 255, 0.16)",
+        fillHi: "rgba(108, 182, 255, 0.38)",
+        rgb: "108, 182, 255",
         stroke: "#6cb6ff",
         text: "#96d0ff",
         pillBg: "rgba(108, 182, 255, 0.15)",
         dashed: false
       },
       coupled: {
-        label: "Coupled physico-chemical & biological",
         fill: "rgba(184, 233, 134, 0.16)",
+        fillHi: "rgba(184, 233, 134, 0.38)",
+        rgb: "184, 233, 134",
         stroke: "#b8e986",
         text: "#d2f5a8",
         pillBg: "rgba(184, 233, 134, 0.15)",
         dashed: false
       },
       models: {
-        label: "BioGeoSCAPES Models",
-        fill: "rgba(177, 186, 196, 0.05)",
+        fill: "rgba(177, 186, 196, 0.06)",
+        fillHi: "rgba(177, 186, 196, 0.24)",
+        rgb: "177, 186, 196",
         stroke: "#9da7b3",
         text: "#c9d1d9",
         pillBg: "rgba(177, 186, 196, 0.14)",
@@ -776,152 +730,182 @@
       }
     };
 
-    const visibleCategories = {
-      biological: true,
-      physical: true,
-      coupled: true,
-      models: true
-    };
-
-    // Populated dynamically from CSV_URL
+    const visibleCategories = { biological: true, physical: true, coupled: true, models: true };
     let phenomena = [];
 
-    // --- Lightweight CSV Parser (handles quoted fields and escaped quotes) ---
     function parseCSV(text) {
       const rows = [];
-      let row = [];
-      let field = '';
-      let inQuotes = false;
-
+      let row = [], field = '', inQuotes = false;
       for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        const next = text[i + 1];
-
+        const c = text[i], next = text[i + 1];
         if (inQuotes) {
-          if (c === '"' && next === '"') {
-            field += '"';
-            i++;
-          } else if (c === '"') {
-            inQuotes = false;
-          } else {
-            field += c;
-          }
+          if (c === '"' && next === '"') { field += '"'; i++; }
+          else if (c === '"') { inQuotes = false; }
+          else { field += c; }
         } else {
-          if (c === '"') {
-            inQuotes = true;
-          } else if (c === ',') {
-            row.push(field.trim());
-            field = '';
-          } else if (c === '\n' || c === '\r') {
+          if (c === '"') { inQuotes = true; }
+          else if (c === ',') { row.push(field.trim()); field = ''; }
+          else if (c === '\n' || c === '\r') {
             if (c === '\r' && next === '\n') i++;
             row.push(field.trim());
             if (row.some(cell => cell.length > 0)) rows.push(row);
-            row = [];
-            field = '';
-          } else {
-            field += c;
-          }
+            row = []; field = '';
+          } else { field += c; }
         }
       }
       if (field.length > 0 || row.length > 0) {
         row.push(field.trim());
         if (row.some(cell => cell.length > 0)) rows.push(row);
       }
-
       if (rows.length < 2) return [];
-      const headers = rows[0];
 
-      return rows.slice(1).map(cols => {
+      const headers = rows[0];
+      const result = [];
+
+      rows.slice(1).forEach((cols, idx) => {
         const obj = {};
-        headers.forEach((h, idx) => {
-          obj[h] = cols[idx] !== undefined ? cols[idx] : '';
-        });
+        headers.forEach((h, i) => { obj[h] = cols[i] !== undefined ? cols[i] : ''; });
+
+        // Strict boolean check: only 'true' displays
+        if (String(obj.display).toLowerCase() !== 'true') return;
+
+        const corners = [
+          { t: parseFloat(obj.t1), d: parseFloat(obj.d1) },
+          { t: parseFloat(obj.t2), d: parseFloat(obj.d2) },
+          { t: parseFloat(obj.t3), d: parseFloat(obj.d3) },
+          { t: parseFloat(obj.t4), d: parseFloat(obj.d4) }
+        ];
+        if (corners.some(p => !Number.isFinite(p.t) || !Number.isFinite(p.d))) return;
+
+        // Derive top-plot horizontal center & radius purely from the 4-corner timespan
+        const tVals = corners.map(p => p.t);
+        const minT = Math.min(...tVals);
+        const maxT = Math.max(...tVals);
+        const cx = (minT + maxT) / 2;
+        const rx = Math.max(0.08, (maxT - minT) / 2);
 
         const rawLines = obj.lines || obj.name || '';
-        return {
+        result.push({
+          id: idx,
           name: obj.name || 'Unnamed',
           category: (obj.category || 'physical').toLowerCase(),
-          cx: parseFloat(obj.cx) || 0,
-          cy: parseFloat(obj.cy) || 0,
-          rx: Math.max(0.01, parseFloat(obj.rx) || 0.5),
-          ry: Math.max(0.01, parseFloat(obj.ry) || 0.5),
-          angleDeg: parseFloat(obj.angleDeg) || 0,
+          cx,
+          rx,
+          cy: parseFloat(obj.scaleCenter) || 0,
+          ry: Math.max(0.05, parseFloat(obj.scaleRy) || 0.8),
           lines: rawLines.split('|').map(s => s.trim()).filter(Boolean),
           labelOffsetY: parseFloat(obj.labelOffsetY) || 0,
-          rotateLabel: String(obj.rotateLabel).toLowerCase() === 'true'
-        };
+          corners,
+          gradType: (obj.gradType || 'linear').toLowerCase(),
+          gradAngleDeg: Number.isFinite(parseFloat(obj.gradAngleDeg)) ? parseFloat(obj.gradAngleDeg) : 90
+        });
       });
+
+      return result;
     }
 
     async function loadPhenomenaFromCSV() {
       const statusEl = document.getElementById('csv-status');
       statusEl.classList.remove('error');
       statusEl.textContent = 'Loading CSV...';
-
       try {
-        // Cache-busting query string ensures GitHub edits reflect right away
         const sep = CSV_URL.includes('?') ? '&' : '?';
-        const response = await fetch(`${CSV_URL}${sep}t=${Date.now()}`, { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const text = await response.text();
+        const resp = await fetch(`${CSV_URL}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
         phenomena = parseCSV(text);
-        statusEl.textContent = `${phenomena.length} features loaded`;
-        drawChart();
+        statusEl.textContent = `${phenomena.length} features active`;
+        drawAll();
       } catch (err) {
-        console.error('Failed to load CSV:', err);
+        console.error('CSV load failed:', err);
         statusEl.classList.add('error');
         statusEl.textContent = 'CSV load failed';
       }
     }
 
-    // Default active reticle
-    let activeState = {
-      logX: Math.log10(distanceToSpatialScale(lastKnownDistanceMeters, horizontalFovDeg)),
-      logY: 4.3
-    };
+    // =========================================================================
+    // 4. CANVAS SETUP & SHARED COORDINATE MAPPING
+    // =========================================================================
+    const stommelCanvas = document.getElementById('stommel-chart');
+    const sCtx = stommelCanvas.getContext('2d');
+    const stommelPad = { top: 24, bottom: 26, left: SHARED_PLOT_LEFT, right: SHARED_PLOT_RIGHT_PAD };
 
-    const canvas = document.getElementById('chart');
-    const ctx = canvas.getContext('2d');
-    const padding = { top: 32, right: 32, bottom: 52, left: 105 };
+    const depthCanvas = document.getElementById('depth-chart');
+    const dCtx = depthCanvas.getContext('2d');
+    const depthPad = { top: 38, bottom: 44, left: SHARED_PLOT_LEFT, right: SHARED_PLOT_RIGHT_PAD };
 
-    document.querySelectorAll('#category-toggles .toggle-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const cat = btn.dataset.cat;
-        visibleCategories[cat] = !visibleCategories[cat];
-        btn.classList.toggle('inactive', !visibleCategories[cat]);
-        drawChart();
-      });
-    });
-
-    function resizeCanvas() {
-      canvas.width = canvas.parentElement.clientWidth;
-      canvas.height = canvas.parentElement.clientHeight;
-      drawChart();
-    }
-    window.addEventListener('resize', resizeCanvas);
-
-    function logXToPixel(logX) {
-      const plotWidth = canvas.width - padding.left - padding.right;
-      return padding.left + ((logX - minLogX) / (maxLogX - minLogX)) * plotWidth;
+    function logTToPixel(logT, canvasWidth) {
+      const plotW = canvasWidth - SHARED_PLOT_LEFT - SHARED_PLOT_RIGHT_PAD;
+      return SHARED_PLOT_LEFT + ((logT - minLogT) / (maxLogT - minLogT)) * plotW;
     }
 
-    function logYToPixel(logY) {
-      const plotHeight = canvas.height - padding.top - padding.bottom;
-      return canvas.height - padding.bottom - ((logY - minLogY) / (maxLogY - minLogY)) * plotHeight;
+    function pixelToLogT(px, canvasWidth) {
+      const plotW = canvasWidth - SHARED_PLOT_LEFT - SHARED_PLOT_RIGHT_PAD;
+      return minLogT + ((px - SHARED_PLOT_LEFT) / plotW) * (maxLogT - minLogT);
     }
 
-    function pixelToLogX(px) {
-      const plotWidth = canvas.width - padding.left - padding.right;
-      return minLogX + ((px - padding.left) / plotWidth) * (maxLogX - minLogX);
+    function logSToPixel(logS) {
+      const plotH = stommelCanvas.height - stommelPad.top - stommelPad.bottom;
+      return stommelCanvas.height - stommelPad.bottom - ((logS - minLogS) / (maxLogS - minLogS)) * plotH;
     }
 
-    function pixelToLogY(py) {
-      const plotHeight = canvas.height - padding.top - padding.bottom;
-      return minLogY + ((canvas.height - padding.bottom - py) / plotHeight) * (maxLogY - minLogY);
+    function pixelToLogS(py) {
+      const plotH = stommelCanvas.height - stommelPad.top - stommelPad.bottom;
+      return minLogS + ((stommelCanvas.height - stommelPad.bottom - py) / plotH) * (maxLogS - minLogS);
     }
 
+    function getSplitGeometry() {
+      const plotTop = depthPad.top;
+      const plotBottom = depthCanvas.height - depthPad.bottom;
+      const totalH = Math.max(40, plotBottom - plotTop);
+      const halfH = (totalH - SPLIT_GAP_PX) / 2;
+      return { plotTop, plotBottom, topPaneBottom: plotTop + halfH, bottomPaneTop: plotTop + halfH + SPLIT_GAP_PX, halfH };
+    }
+
+    function pDepthToPixel(depthMeters) {
+      const plotTop = depthPad.top;
+      const plotBottom = depthCanvas.height - depthPad.bottom;
+      const totalH = plotBottom - plotTop;
+
+      if (depthAxisMode === 'log') {
+        const clamped = Math.max(LOG_MIN_DEPTH, Math.min(LOG_MAX_DEPTH, depthMeters));
+        const t = (Math.log10(clamped) - Math.log10(LOG_MIN_DEPTH)) / (Math.log10(LOG_MAX_DEPTH) - Math.log10(LOG_MIN_DEPTH));
+        return plotTop + t * totalH;
+      }
+      if (depthAxisMode === 'linear') {
+        const clamped = Math.max(LINEAR_MIN_DEPTH, Math.min(LINEAR_MAX_DEPTH, depthMeters));
+        return plotTop + ((clamped - LINEAR_MIN_DEPTH) / (LINEAR_MAX_DEPTH - LINEAR_MIN_DEPTH)) * totalH;
+      }
+      const g = getSplitGeometry();
+      const clamped = Math.max(0, Math.min(LINEAR_MAX_DEPTH, depthMeters));
+      if (clamped <= SPLIT_KNEE_DEPTH) return g.plotTop + (clamped / SPLIT_KNEE_DEPTH) * g.halfH;
+      return g.bottomPaneTop + ((clamped - SPLIT_KNEE_DEPTH) / (LINEAR_MAX_DEPTH - SPLIT_KNEE_DEPTH)) * g.halfH;
+    }
+
+    function pPixelToDepth(py) {
+      const plotTop = depthPad.top;
+      const plotBottom = depthCanvas.height - depthPad.bottom;
+      const totalH = plotBottom - plotTop;
+
+      if (depthAxisMode === 'log') {
+        const t = Math.max(0, Math.min(1, (py - plotTop) / totalH));
+        return Math.pow(10, Math.log10(LOG_MIN_DEPTH) + t * (Math.log10(LOG_MAX_DEPTH) - Math.log10(LOG_MIN_DEPTH)));
+      }
+      if (depthAxisMode === 'linear') {
+        const t = Math.max(0, Math.min(1, (py - plotTop) / totalH));
+        return LINEAR_MIN_DEPTH + t * (LINEAR_MAX_DEPTH - LINEAR_MIN_DEPTH);
+      }
+      const g = getSplitGeometry();
+      if (py <= g.topPaneBottom) return Math.max(0, Math.min(1, (py - g.plotTop) / g.halfH)) * SPLIT_KNEE_DEPTH;
+      if (py < g.bottomPaneTop) return SPLIT_KNEE_DEPTH;
+      return SPLIT_KNEE_DEPTH + Math.max(0, Math.min(1, (py - g.bottomPaneTop) / g.halfH)) * (LINEAR_MAX_DEPTH - SPLIT_KNEE_DEPTH);
+    }
+
+    function getMaxAxisDepth() {
+      return depthAxisMode === 'log' ? LOG_MAX_DEPTH : LINEAR_MAX_DEPTH;
+    }
+
+    // --- Formatters ---
     function formatDistance(meters) {
       if (meters >= 1e9) return (meters / 1e9).toFixed(1) + "M km";
       if (meters >= 1e6) return (meters / 1e6).toFixed(meters >= 1e7 ? 0 : 1) + "k km";
@@ -932,14 +916,14 @@
       return (meters * 1e6).toFixed(0) + " µm";
     }
 
-    function formatAxisDistance(logX) {
+    function formatAxisDistance(logS) {
       const labels = {
         "-6": "1 µm", "-5": "10 µm", "-4": "100 µm", "-3": "1 mm",
         "-2": "1 cm", "-1": "10 cm", "0": "1 m", "1": "10 m",
         "2": "100 m", "3": "1 km", "4": "10 km", "5": "100 km",
         "6": "1k km", "7": "10k km", "8": "100k km", "9": "1M km"
       };
-      return labels[String(logX)] || `10^${logX} m`;
+      return labels[String(logS)] || `10^${logS} m`;
     }
 
     function formatTime(seconds) {
@@ -951,356 +935,599 @@
       return seconds.toFixed(0) + " s/s";
     }
 
-    function isPointInOval(logX, logY, item) {
-      const dx = logX - item.cx;
-      const dy = logY - item.cy;
-      const rad = -(item.angleDeg || 0) * (Math.PI / 180);
-      const cosA = Math.cos(rad);
-      const sinA = Math.sin(rad);
-      const rxPoint = dx * cosA - dy * sinA;
-      const ryPoint = dx * sinA + dy * cosA;
-      return ((rxPoint * rxPoint) / (item.rx * item.rx) + (ryPoint * ryPoint) / (item.ry * item.ry)) <= 1.0;
+    function formatDepthTickLabel(meters) {
+      if (meters === 0) return "0 m";
+      if (meters >= 1000) {
+        const km = meters / 1000;
+        return Number.isInteger(km) ? `${km} km` : `${km.toFixed(1)} km`;
+      }
+      return `${Math.round(meters)} m`;
     }
 
-    function drawRotatedDataEllipse(item, style) {
-      const steps = 64;
-      const rad = (item.angleDeg || 0) * (Math.PI / 180);
-      const cosA = Math.cos(rad);
-      const sinA = Math.sin(rad);
+    // --- Hit-Testing Helpers ---
+    function isPointInEllipse(logT, logS, item) {
+      const dx = logT - item.cx;
+      const dy = logS - item.cy;
+      return ((dx * dx) / (item.rx * item.rx) + (dy * dy) / (item.ry * item.ry)) <= 1.0;
+    }
 
-      ctx.save();
-      ctx.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const theta = (i / steps) * Math.PI * 2;
-        const lx = item.rx * Math.cos(theta);
-        const ly = item.ry * Math.sin(theta);
-
-        const dataX = item.cx + (lx * cosA - ly * sinA);
-        const dataY = item.cy + (lx * sinA + ly * cosA);
-
-        const px = logXToPixel(dataX);
-        const py = logYToPixel(dataY);
-
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+    function isPointInPolygon(px, py, polyPts) {
+      let inside = false;
+      for (let i = 0, j = polyPts.length - 1; i < polyPts.length; j = i++) {
+        const xi = polyPts[i].x, yi = polyPts[i].y;
+        const xj = polyPts[j].x, yj = polyPts[j].y;
+        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
       }
-      ctx.closePath();
+      return inside;
+    }
 
-      ctx.fillStyle = style.fill;
-      ctx.fill();
+    // --- Gradient Builder for Lower Plot Quadrilaterals ---
+    function buildQuadGradient(ctx, polyPts, item, style, isHighlighted) {
+      const rad = (item.gradAngleDeg * Math.PI) / 180;
+      const vx = Math.cos(rad);
+      const vy = Math.sin(rad);
 
-      ctx.strokeStyle = style.stroke;
-      ctx.lineWidth = style.dashed ? 1.3 : 1.5;
-      if (style.dashed) {
-        ctx.setLineDash([5, 4]);
-      }
-      ctx.stroke();
-      ctx.restore();
+      let minProj = Infinity, maxProj = -Infinity;
+      let cx = 0, cy = 0;
+      polyPts.forEach(p => { cx += p.x; cy += p.y; });
+      cx /= polyPts.length; cy /= polyPts.length;
 
-      const labelDataY = item.cy + (item.labelOffsetY || 0);
-      const labelPx = logXToPixel(item.cx);
-      const labelPy = logYToPixel(labelDataY);
-
-      ctx.save();
-      ctx.translate(labelPx, labelPy);
-      if (item.rotateLabel && item.angleDeg) {
-        const p1x = logXToPixel(item.cx);
-        const p1y = logYToPixel(item.cy);
-        const p2x = logXToPixel(item.cx + Math.cos(rad));
-        const p2y = logYToPixel(item.cy + Math.sin(rad));
-        ctx.rotate(Math.atan2(p2y - p1y, p2x - p1x));
-      }
-
-      ctx.fillStyle = style.text;
-      ctx.font = style.dashed ? '600 10.5px sans-serif' : '500 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      const lineHeight = 13;
-      const totalHeight = (item.lines.length - 1) * lineHeight;
-      item.lines.forEach((line, idx) => {
-        ctx.fillText(line, 0, idx * lineHeight - totalHeight / 2);
+      polyPts.forEach(p => {
+        const proj = (p.x - cx) * vx + (p.y - cy) * vy;
+        if (proj < minProj) minProj = proj;
+        if (proj > maxProj) maxProj = proj;
       });
-      ctx.restore();
+
+      const x0 = cx + vx * minProj;
+      const y0 = cy + vy * minProj;
+      const x1 = cx + vx * maxProj;
+      const y1 = cy + vy * maxProj;
+
+      const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+      const peakA = isHighlighted ? 0.62 : 0.36;
+      const midA = isHighlighted ? 0.08 : 0.02;
+      const rgb = style.rgb;
+
+      if (item.gradType === 'reflected') {
+        // Opaque at both ends, transparent in the middle (e.g., diel migration)
+        grad.addColorStop(0.0, `rgba(${rgb}, ${peakA})`);
+        grad.addColorStop(0.5, `rgba(${rgb}, ${midA})`);
+        grad.addColorStop(1.0, `rgba(${rgb}, ${peakA})`);
+      } else if (item.gradType === 'center') {
+        // Opaque in the middle, transparent at both ends
+        grad.addColorStop(0.0, `rgba(${rgb}, ${midA})`);
+        grad.addColorStop(0.5, `rgba(${rgb}, ${peakA})`);
+        grad.addColorStop(1.0, `rgba(${rgb}, ${midA})`);
+      } else if (item.gradType === 'log') {
+        // Multi-stop logarithmic decay
+        const stops = 8;
+        for (let i = 0; i <= stops; i++) {
+          const t = i / stops;
+          const a = midA + (peakA - midA) * (1 - Math.log10(1 + 9 * t));
+          grad.addColorStop(t, `rgba(${rgb}, ${a.toFixed(3)})`);
+        }
+      } else {
+        // Standard linear gradient
+        grad.addColorStop(0.0, `rgba(${rgb}, ${peakA})`);
+        grad.addColorStop(1.0, `rgba(${rgb}, ${midA})`);
+      }
+      return grad;
     }
 
-    function drawChart() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const plotLeft = padding.left;
-      const plotRight = canvas.width - padding.right;
-      const plotTop = padding.top;
-      const plotBottom = canvas.height - padding.bottom;
-
-      ctx.strokeStyle = '#1c212b';
+    // --- Shared Crosshair Renderer ---
+    function drawCrosshair(ctx, px, py, plotLeft, plotRight, plotTop, plotBottom, labelText) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(201, 209, 217, 0.52)';
       ctx.lineWidth = 1;
-      ctx.fillStyle = '#8b949e';
-      ctx.font = '11px sans-serif';
+      ctx.setLineDash([4, 3]);
 
-      ctx.textAlign = 'center';
-      for (let x = minLogX; x <= maxLogX; x++) {
-        const px = logXToPixel(x);
-        ctx.beginPath();
-        ctx.moveTo(px, plotTop);
-        ctx.lineTo(px, plotBottom);
-        ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px, plotTop);
+      ctx.lineTo(px, plotBottom);
+      ctx.stroke();
 
-        if (canvas.width > 860 || x % 2 === 0) {
-          ctx.fillText(formatAxisDistance(x), px, plotBottom + 18);
-        }
-      }
-
-      ctx.textAlign = 'right';
-      for (let y = minLogY; y <= maxLogY; y++) {
-        const py = logYToPixel(y);
+      if (py !== null) {
         ctx.beginPath();
         ctx.moveTo(plotLeft, py);
         ctx.lineTo(plotRight, py);
         ctx.stroke();
 
-        ctx.fillText(`10^${y} s`, plotLeft - 10, py + 4);
-      }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
 
-      const timeLandmarks = [
-        { label: "Minute", sec: 60 },
-        { label: "Hour", sec: 3600 },
-        { label: "Day (24h)", sec: 86400, highlight: true },
-        { label: "Week", sec: 604800 },
-        { label: "Month", sec: 2629800 },
-        { label: "Year", sec: 31557600 },
-        { label: "Decade", sec: 315576000 },
-        { label: "Century", sec: 3155760000 }
-      ];
+        if (labelText) {
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const pillW = ctx.measureText(labelText).width + 10;
+          const pillX = Math.min(plotRight - pillW - 4, Math.max(plotLeft + 4, px + 10));
+          const pillY = py - 20 < plotTop + 2 ? py + 6 : py - 20;
 
-      timeLandmarks.forEach(tm => {
-        const py = logYToPixel(Math.log10(tm.sec));
-        ctx.save();
-        if (tm.highlight) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-          ctx.lineWidth = 1.3;
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '600 10.5px sans-serif';
-        } else {
-          ctx.strokeStyle = 'rgba(139, 148, 158, 0.28)';
+          ctx.fillStyle = 'rgba(22, 27, 34, 0.94)';
+          ctx.strokeStyle = '#58a6ff';
           ctx.lineWidth = 1;
-          ctx.setLineDash([3, 4]);
-          ctx.fillStyle = '#7d8590';
-          ctx.font = '10px sans-serif';
+          ctx.beginPath();
+          ctx.roundRect(pillX, pillY, pillW, 15, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0e6ed';
+          ctx.textAlign = 'left';
+          ctx.fillText(labelText, pillX + 5, pillY + 11);
         }
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, py);
-        ctx.lineTo(plotRight, py);
-        ctx.stroke();
-
-        ctx.textAlign = 'right';
-        ctx.fillText(tm.label, plotLeft - 48, py + 3.5);
-        ctx.restore();
-      });
-
-      const px1Re = logXToPixel(Math.log10(6371000));
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(px1Re, plotTop);
-      ctx.lineTo(px1Re, plotBottom);
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '600 10.5px sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('1 R_E (6,371 km)', px1Re + 6, plotTop + 14);
-      ctx.restore();
-
-      // Clip and draw Stommel ovals
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
-      ctx.clip();
-
-      const renderOrder = ['coupled', 'biological', 'physical', 'models'];
-      renderOrder.forEach(cat => {
-        if (!visibleCategories[cat]) return;
-        phenomena
-          .filter(p => p.category === cat)
-          .forEach(item => {
-            const style = categoryStyles[item.category] || categoryStyles.physical;
-            drawRotatedDataEllipse(item, style);
-          });
-      });
-
-      ctx.restore();
-
-      ctx.strokeStyle = '#30363d';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
-
-      ctx.fillStyle = '#c9d1d9';
-      ctx.font = '13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText("Horizontal Space Length Scale  [S = 2d·tan(FoV/2)]", (plotLeft + plotRight) / 2, canvas.height - 12);
-
-      ctx.save();
-      ctx.translate(18, (plotTop + plotBottom) / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText("Temporal Scale (Delta Time Rate)", 0, 0);
-      ctx.restore();
-
-      const activePx = logXToPixel(activeState.logX);
-      const activePy = logYToPixel(activeState.logY);
-      const reticleColor = isUserInteracting ? '#e3b341' : '#58a6ff';
-
-      const leftSpanPx = Math.max(plotLeft, logXToPixel(activeState.logX - Math.log10(2)));
-      const rightSpanPx = Math.min(plotRight, activePx);
-
-      ctx.save();
-      ctx.strokeStyle = isUserInteracting ? 'rgba(227, 179, 65, 0.55)' : 'rgba(88, 166, 255, 0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(leftSpanPx, activePy);
-      ctx.lineTo(rightSpanPx, activePy);
-      ctx.moveTo(leftSpanPx, activePy - 4);
-      ctx.lineTo(leftSpanPx, activePy + 4);
-      ctx.stroke();
-
-      ctx.strokeStyle = reticleColor;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(activePx, activePy, 8, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = isUserInteracting ? '#f2c744' : '#58a6ff';
-      ctx.beginPath();
-      ctx.arc(activePx, activePy, 4, 0, Math.PI * 2);
-      ctx.fill();
+      }
       ctx.restore();
     }
 
-    // --- Hover Readout Bar Update ---
+    // =========================================================================
+    // 5. DRAWING BOTH PLOTS
+    // =========================================================================
+    const TIME_LANDMARKS = [
+      { label: "Minute", sec: 60 },
+      { label: "Hour", sec: 3600 },
+      { label: "Day (24h)", sec: 86400, highlight: true },
+      { label: "Week", sec: 604800 },
+      { label: "Month", sec: 2629800 },
+      { label: "Year", sec: 31557600 },
+      { label: "Decade", sec: 315576000 },
+      { label: "Century", sec: 3155760000 }
+    ];
+
+    function drawStommelChart() {
+      const W = stommelCanvas.width, H = stommelCanvas.height;
+      sCtx.clearRect(0, 0, W, H);
+
+      const plotLeft = stommelPad.left;
+      const plotRight = W - stommelPad.right;
+      const plotTop = stommelPad.top;
+      const plotBottom = H - stommelPad.bottom;
+
+      // Grid
+      sCtx.strokeStyle = '#181e28';
+      sCtx.lineWidth = 1;
+      sCtx.fillStyle = '#8b949e';
+      sCtx.font = '10.5px sans-serif';
+
+      sCtx.textAlign = 'center';
+      for (let t = minLogT; t <= maxLogT; t++) {
+        const px = logTToPixel(t, W);
+        sCtx.beginPath(); sCtx.moveTo(px, plotTop); sCtx.lineTo(px, plotBottom); sCtx.stroke();
+        sCtx.fillText(`10^${t} s`, px, plotBottom + 15);
+      }
+
+      sCtx.textAlign = 'right';
+      for (let s = minLogS; s <= maxLogS; s += 3) {
+        const py = logSToPixel(s);
+        sCtx.beginPath(); sCtx.moveTo(plotLeft, py); sCtx.lineTo(plotRight, py); sCtx.stroke();
+        sCtx.fillText(formatAxisDistance(s), plotLeft - 10, py + 3.5);
+      }
+
+      // Vertical Time Landmarks
+      TIME_LANDMARKS.forEach(tm => {
+        const px = logTToPixel(Math.log10(tm.sec), W);
+        sCtx.save();
+        if (tm.highlight) {
+          sCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+          sCtx.lineWidth = 1.2;
+          sCtx.fillStyle = '#e0e6ed';
+          sCtx.font = '600 9.5px sans-serif';
+        } else {
+          sCtx.strokeStyle = 'rgba(139, 148, 158, 0.2)';
+          sCtx.setLineDash([3, 4]);
+          sCtx.fillStyle = '#7d8590';
+          sCtx.font = '9px sans-serif';
+        }
+        sCtx.beginPath(); sCtx.moveTo(px, plotTop); sCtx.lineTo(px, plotBottom); sCtx.stroke();
+        sCtx.textAlign = 'center';
+        sCtx.fillText(tm.label, px, plotTop - 6);
+        sCtx.restore();
+      });
+
+      // 1 Earth Radius horizontal line
+      const py1Re = logSToPixel(Math.log10(6371000));
+      sCtx.save();
+      sCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      sCtx.lineWidth = 1.1;
+      sCtx.beginPath(); sCtx.moveTo(plotLeft, py1Re); sCtx.lineTo(plotRight, py1Re); sCtx.stroke();
+      sCtx.fillStyle = '#c9d1d9'; sCtx.font = '600 9.5px sans-serif'; sCtx.textAlign = 'left';
+      sCtx.fillText('1 R_E (6,371 km)', plotLeft + 6, py1Re - 4);
+      sCtx.restore();
+
+      // Phenomena Ellipses
+      sCtx.save();
+      sCtx.beginPath(); sCtx.rect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop); sCtx.clip();
+
+      const order = ['coupled', 'biological', 'physical', 'models'];
+      order.forEach(cat => {
+        if (!visibleCategories[cat]) return;
+        phenomena.filter(p => p.category === cat).forEach(item => {
+          const style = categoryStyles[item.category] || categoryStyles.physical;
+          const isHi = hoveredPhenomenaSet.has(item.id);
+          const steps = 48;
+
+          sCtx.save();
+          sCtx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const th = (i / steps) * Math.PI * 2;
+            const px = logTToPixel(item.cx + item.rx * Math.cos(th), W);
+            const py = logSToPixel(item.cy + item.ry * Math.sin(th));
+            if (i === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+          }
+          sCtx.closePath();
+
+          sCtx.fillStyle = isHi ? style.fillHi : style.fill;
+          sCtx.fill();
+          sCtx.strokeStyle = isHi ? '#ffffff' : style.stroke;
+          sCtx.lineWidth = isHi ? 2.4 : (style.dashed ? 1.2 : 1.4);
+          if (style.dashed) sCtx.setLineDash([5, 4]);
+          if (isHi) { sCtx.shadowColor = style.stroke; sCtx.shadowBlur = 10; }
+          sCtx.stroke();
+          sCtx.restore();
+
+          // Label
+          const lx = logTToPixel(item.cx, W);
+          const ly = logSToPixel(item.cy + item.labelOffsetY);
+          sCtx.save();
+          sCtx.fillStyle = isHi ? '#ffffff' : style.text;
+          sCtx.font = isHi ? '600 10.5px sans-serif' : '500 10px sans-serif';
+          sCtx.textAlign = 'center';
+          sCtx.textBaseline = 'middle';
+          const lineH = 12;
+          const totalH = (item.lines.length - 1) * lineH;
+          item.lines.forEach((ln, idx) => sCtx.fillText(ln, lx, ly + idx * lineH - totalH / 2));
+          sCtx.restore();
+        });
+      });
+      sCtx.restore();
+
+      // Frame & Y-Axis Title
+      sCtx.strokeStyle = '#30363d'; sCtx.lineWidth = 1.2;
+      sCtx.strokeRect(plotLeft, plotTop, plotRight - plotLeft, plotBottom - plotTop);
+
+      sCtx.save();
+      sCtx.fillStyle = '#c9d1d9'; sCtx.font = '11.5px sans-serif'; sCtx.textAlign = 'center';
+      sCtx.translate(16, (plotTop + plotBottom) / 2); sCtx.rotate(-Math.PI / 2);
+      sCtx.fillText("Spatial Scale (Log m)", 0, 0);
+      sCtx.restore();
+
+      // Active OpenSpace Reticle
+      const activePx = logTToPixel(activeState.logT, W);
+      const activePy = logSToPixel(activeState.logS);
+      sCtx.save();
+      sCtx.strokeStyle = isUserInteracting ? '#e3b341' : '#58a6ff';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath(); sCtx.arc(activePx, activePy, 7, 0, Math.PI * 2); sCtx.stroke();
+      sCtx.fillStyle = isUserInteracting ? '#f2c744' : '#58a6ff';
+      sCtx.beginPath(); sCtx.arc(activePx, activePy, 3.5, 0, Math.PI * 2); sCtx.fill();
+      sCtx.restore();
+
+      // Crosshair (full on hover here, vertical sync line when hovering depth plot)
+      if (hoverState.activePlot === 'stommel') {
+        const scaleStr = `${formatDistance(Math.pow(10, hoverState.logS))} | ${formatTime(Math.pow(10, hoverState.logT))}`;
+        drawCrosshair(sCtx, hoverState.x, hoverState.y, plotLeft, plotRight, plotTop, plotBottom, scaleStr);
+      } else if (hoverState.activePlot === 'depth' && hoverState.logT !== null) {
+        drawCrosshair(sCtx, logTToPixel(hoverState.logT, W), null, plotLeft, plotRight, plotTop, plotBottom, null);
+      }
+    }
+
+    function drawDepthChart() {
+      const W = depthCanvas.width, H = depthCanvas.height;
+      dCtx.clearRect(0, 0, W, H);
+
+      const plotLeft = depthPad.left;
+      const plotRight = W - depthPad.right;
+      const plotTop = depthPad.top;
+      const plotBottom = H - depthPad.bottom;
+      const plotWidth = plotRight - plotLeft;
+      const splitGeo = getSplitGeometry();
+
+      // Vertical time grid
+      dCtx.strokeStyle = '#181e28'; dCtx.lineWidth = 1;
+      for (let t = minLogT; t <= maxLogT; t++) {
+        const px = logTToPixel(t, W);
+        dCtx.beginPath(); dCtx.moveTo(px, plotTop); dCtx.lineTo(px, plotBottom); dCtx.stroke();
+      }
+
+      // Depth ticks
+      let tickDepths = [];
+      if (depthAxisMode === 'log') tickDepths = [1, 10, 100, 1000, 10000];
+      else if (depthAxisMode === 'linear') tickDepths = [0, 1000, 2000, 3000, 4000, 5000, 6000];
+      else tickDepths = [0, 100, 200, 300, 1500, 3000, 4500, 6500];
+
+      dCtx.fillStyle = '#8b949e'; dCtx.font = '10.5px sans-serif'; dCtx.textAlign = 'right';
+      tickDepths.forEach(d => {
+        if (depthAxisMode === 'split' && d === SPLIT_KNEE_DEPTH) {
+          dCtx.fillStyle = '#79c0ff';
+          dCtx.fillText("300 m (Upper)", plotLeft - 8, splitGeo.topPaneBottom - 2);
+          dCtx.fillText("300 m (Deep)", plotLeft - 8, splitGeo.bottomPaneTop + 9);
+          dCtx.fillStyle = '#8b949e';
+          return;
+        }
+        const py = pDepthToPixel(d);
+        dCtx.strokeStyle = '#181e28';
+        dCtx.beginPath(); dCtx.moveTo(plotLeft, py); dCtx.lineTo(plotRight, py); dCtx.stroke();
+        dCtx.fillText(formatDepthTickLabel(d), plotLeft - 10, py + 3.5);
+      });
+
+      // Vertical Time Landmarks
+      TIME_LANDMARKS.forEach(tm => {
+        const px = logTToPixel(Math.log10(tm.sec), W);
+        dCtx.save();
+        dCtx.strokeStyle = tm.highlight ? 'rgba(255,255,255,0.45)' : 'rgba(139,148,158,0.18)';
+        if (!tm.highlight) dCtx.setLineDash([3, 4]);
+        dCtx.beginPath(); dCtx.moveTo(px, plotTop); dCtx.lineTo(px, plotBottom); dCtx.stroke();
+        dCtx.restore();
+      });
+
+      // Phenomena Quadrilaterals with Gradients
+      dCtx.save();
+      dCtx.beginPath(); dCtx.rect(plotLeft, plotTop, plotWidth, plotBottom - plotTop); dCtx.clip();
+
+      const order = ['coupled', 'biological', 'physical', 'models'];
+      order.forEach(cat => {
+        if (!visibleCategories[cat]) return;
+        phenomena.filter(p => p.category === cat).forEach(item => {
+          const style = categoryStyles[item.category] || categoryStyles.physical;
+          const isHi = hoveredPhenomenaSet.has(item.id);
+          const polyPts = item.corners.map(c => ({
+            x: logTToPixel(c.t, W),
+            y: pDepthToPixel(c.d)
+          }));
+
+          dCtx.save();
+          dCtx.beginPath();
+          polyPts.forEach((pt, i) => i === 0 ? dCtx.moveTo(pt.x, pt.y) : dCtx.lineTo(pt.x, pt.y));
+          dCtx.closePath();
+
+          dCtx.fillStyle = buildQuadGradient(dCtx, polyPts, item, style, isHi);
+          dCtx.fill();
+
+          dCtx.strokeStyle = isHi ? '#ffffff' : style.stroke;
+          dCtx.lineWidth = isHi ? 2.2 : (style.dashed ? 1.0 : 1.2);
+          if (style.dashed) dCtx.setLineDash([4, 3]);
+          if (isHi) { dCtx.shadowColor = style.stroke; dCtx.shadowBlur = 10; }
+          dCtx.stroke();
+          dCtx.restore();
+        });
+      });
+      dCtx.restore();
+
+      // Split break band
+      if (depthAxisMode === 'split') {
+        const y1 = splitGeo.topPaneBottom, y2 = splitGeo.bottomPaneTop;
+        dCtx.save();
+        dCtx.fillStyle = '#090c11';
+        dCtx.fillRect(plotLeft - 6, y1, plotWidth + 12, y2 - y1);
+        dCtx.strokeStyle = '#58a6ff'; dCtx.lineWidth = 1.4;
+        [plotLeft, plotRight].forEach(bx => {
+          dCtx.beginPath();
+          dCtx.moveTo(bx - 5, y1 + 2); dCtx.lineTo(bx + 5, y1 - 2);
+          dCtx.moveTo(bx - 5, y2 + 2); dCtx.lineTo(bx + 5, y2 - 2);
+          dCtx.stroke();
+        });
+        dCtx.restore();
+      }
+
+      // Frame & Axis Titles
+      dCtx.strokeStyle = '#30363d'; dCtx.lineWidth = 1.2;
+      dCtx.strokeRect(plotLeft, plotTop, plotWidth, plotBottom - plotTop);
+
+      dCtx.fillStyle = '#c9d1d9'; dCtx.font = '12px sans-serif'; dCtx.textAlign = 'center';
+      dCtx.fillText("Temporal Scale (Log10 Seconds / Delta Time Rate)", (plotLeft + plotRight) / 2, H - 12);
+
+      const yAxisTitle = depthAxisMode === 'log' ? "Ocean Depth (Log m)" : (depthAxisMode === 'linear' ? "Ocean Depth (Linear m)" : "Depth (0–300m | 300–6500m)");
+      dCtx.save();
+      dCtx.fillStyle = '#c9d1d9'; dCtx.font = '11.5px sans-serif'; dCtx.textAlign = 'center';
+      dCtx.translate(16, (plotTop + plotBottom) / 2); dCtx.rotate(-Math.PI / 2);
+      dCtx.fillText(yAxisTitle, 0, 0);
+      dCtx.restore();
+
+      // Current Camera Depth Line
+      const isUnderwater = cameraGeo.altitude < 0;
+      const minD = depthAxisMode === 'log' ? LOG_MIN_DEPTH : 0;
+      const dPy = pDepthToPixel(Math.max(minD, Math.min(getMaxAxisDepth(), isUnderwater ? cameraGeo.depth : minD)));
+      dCtx.save();
+      dCtx.strokeStyle = isUnderwater ? '#39c5cf' : 'rgba(57, 197, 207, 0.45)';
+      dCtx.lineWidth = isUnderwater ? 2 : 1.2;
+      if (!isUnderwater) dCtx.setLineDash([4, 4]);
+      dCtx.beginPath(); dCtx.moveTo(plotLeft, dPy); dCtx.lineTo(plotRight, dPy); dCtx.stroke();
+      dCtx.restore();
+
+      // Crosshair (full on hover here, vertical sync line when hovering stommel plot)
+      if (hoverState.activePlot === 'depth') {
+        const hD = hoverState.depth;
+        const labelStr = `${hD < 100 ? hD.toFixed(1) : Math.round(hD).toLocaleString()} m | ${formatTime(Math.pow(10, hoverState.logT))}`;
+        drawCrosshair(dCtx, hoverState.x, hoverState.y, plotLeft, plotRight, plotTop, plotBottom, labelStr);
+      } else if (hoverState.activePlot === 'stommel' && hoverState.logT !== null) {
+        drawCrosshair(dCtx, logTToPixel(hoverState.logT, W), null, plotLeft, plotRight, plotTop, plotBottom, null);
+      }
+    }
+
+    function drawAll() {
+      drawStommelChart();
+      drawDepthChart();
+    }
+
+    // =========================================================================
+    // 6. INTERACTION HANDLERS
+    // =========================================================================
     const coordsEl = document.getElementById('cursor-coords');
     const hoveredItemsEl = document.getElementById('hovered-items');
 
-    canvas.addEventListener('mousemove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+    function updateReadoutPills(matches) {
+      if (matches.length > 0) {
+        hoveredItemsEl.innerHTML = matches.map(m => {
+          const st = categoryStyles[m.category] || categoryStyles.physical;
+          const borderStyle = st.dashed ? `1px dashed ${st.stroke}` : `1px solid ${st.stroke}`;
+          return `<span class="phenom-pill" style="color:${st.text}; background:${st.pillBg}; border:${borderStyle};">${m.name}</span>`;
+        }).join('');
+      } else {
+        hoveredItemsEl.innerHTML = `<span class="placeholder-text">No phenomena at this coordinate</span>`;
+      }
+    }
 
-      const plotLeft = padding.left;
-      const plotRight = canvas.width - padding.right;
-      const plotTop = padding.top;
-      const plotBottom = canvas.height - padding.bottom;
+    stommelCanvas.addEventListener('mousemove', (e) => {
+      const rect = stommelCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const plotLeft = stommelPad.left, plotRight = stommelCanvas.width - stommelPad.right;
+      const plotTop = stommelPad.top, plotBottom = stommelCanvas.height - stommelPad.bottom;
 
       if (x >= plotLeft && x <= plotRight && y >= plotTop && y <= plotBottom) {
-        const logX = pixelToLogX(x);
-        const logY = pixelToLogY(y);
-        const scaleMeters = Math.pow(10, logX);
-        const distMeters = spatialScaleToDistance(scaleMeters, horizontalFovDeg);
+        const logT = pixelToLogT(x, stommelCanvas.width);
+        const logS = pixelToLogS(y);
+        hoverState = { activePlot: 'stommel', x, y, logT, logS, depth: null };
+
+        const matches = phenomena.filter(item => visibleCategories[item.category] && isPointInEllipse(logT, logS, item));
+        hoveredPhenomenaSet = new Set(matches.map(m => m.id));
 
         coordsEl.innerHTML =
-          `<strong>Scale (S):</strong> ${formatDistance(scaleMeters)} <span style="color:#6e7681;">(d ≈ ${formatDistance(distMeters)} @ ${Math.round(horizontalFovDeg)}°)</span><br/>` +
-          `<strong>Rate:</strong> ${formatTime(Math.pow(10, logY))}`;
-
-        const matches = phenomena.filter(item =>
-          visibleCategories[item.category] && isPointInOval(logX, logY, item)
-        );
-
-        if (matches.length > 0) {
-          hoveredItemsEl.innerHTML = matches.map(m => {
-            const st = categoryStyles[m.category] || categoryStyles.physical;
-            const borderStyle = st.dashed ? `1px dashed ${st.stroke}` : `1px solid ${st.stroke}`;
-            return `<span class="phenom-pill" style="color:${st.text}; background:${st.pillBg}; border:${borderStyle};">${m.name}</span>`;
-          }).join('');
-        } else {
-          hoveredItemsEl.innerHTML = `<span class="placeholder-text">No phenomena at this scale</span>`;
-        }
-      } else {
-        coordsEl.textContent = 'Hover chart to inspect';
-        hoveredItemsEl.innerHTML = `<span class="placeholder-text">No phenomena under cursor</span>`;
+          `<strong>Time:</strong> ${formatTime(Math.pow(10, logT))}<br/>` +
+          `<strong>Scale (S):</strong> ${formatDistance(Math.pow(10, logS))}`;
+        updateReadoutPills(matches);
+        drawAll();
+      } else if (hoverState.activePlot === 'stommel') {
+        clearHover();
       }
     });
 
-    canvas.addEventListener('mouseleave', () => {
-      coordsEl.textContent = 'Hover chart to inspect';
-      hoveredItemsEl.innerHTML = `<span class="placeholder-text">No phenomena under cursor</span>`;
-    });
-
-    canvas.addEventListener('click', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      const plotLeft = padding.left;
-      const plotRight = canvas.width - padding.right;
-      const plotTop = padding.top;
-      const plotBottom = canvas.height - padding.bottom;
+    depthCanvas.addEventListener('mousemove', (e) => {
+      const rect = depthCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const plotLeft = depthPad.left, plotRight = depthCanvas.width - depthPad.right;
+      const plotTop = depthPad.top, plotBottom = depthCanvas.height - depthPad.bottom;
 
       if (x >= plotLeft && x <= plotRight && y >= plotTop && y <= plotBottom) {
-        if (glideAnimFrame) cancelAnimationFrame(glideAnimFrame);
+        const logT = pixelToLogT(x, depthCanvas.width);
+        const depth = pPixelToDepth(y);
+        hoverState = { activePlot: 'depth', x, y, logT, logS: null, depth };
 
-        const clickedLogX = Math.max(minLogX, Math.min(maxLogX, pixelToLogX(x)));
-        const clickedLogY = Math.max(minLogY, Math.min(maxLogY, pixelToLogY(y)));
+        const matches = phenomena.filter(item => {
+          if (!visibleCategories[item.category]) return false;
+          const polyPts = item.corners.map(c => ({ x: logTToPixel(c.t, depthCanvas.width), y: pDepthToPixel(c.d) }));
+          return isPointInPolygon(x, y, polyPts);
+        });
+        hoveredPhenomenaSet = new Set(matches.map(m => m.id));
 
-        activeState = { logX: clickedLogX, logY: clickedLogY };
-        drawChart();
-
-        const targetScaleMeters = Math.pow(10, clickedLogX);
-        const targetDistanceMeters = spatialScaleToDistance(targetScaleMeters, horizontalFovDeg);
-        const targetDeltaTimeSeconds = Math.pow(10, clickedLogY);
-
-        lastKnownDistanceMeters = targetDistanceMeters;
-        executeOpenSpaceCommands(targetDistanceMeters, targetDeltaTimeSeconds);
+        coordsEl.innerHTML =
+          `<strong>Time:</strong> ${formatTime(Math.pow(10, logT))}<br/>` +
+          `<strong>Depth:</strong> ${depth < 100 ? depth.toFixed(1) : Math.round(depth).toLocaleString()} m`;
+        updateReadoutPills(matches);
+        drawAll();
+      } else if (hoverState.activePlot === 'depth') {
+        clearHover();
       }
+    });
+
+    function clearHover() {
+      hoverState = { activePlot: null, x: 0, y: 0, logT: null, logS: null, depth: null };
+      hoveredPhenomenaSet.clear();
+      coordsEl.textContent = 'Hover either chart to inspect';
+      hoveredItemsEl.innerHTML = `<span class="placeholder-text">No phenomena under cursor</span>`;
+      drawAll();
+    }
+
+    stommelCanvas.addEventListener('mouseleave', clearHover);
+    depthCanvas.addEventListener('mouseleave', clearHover);
+
+    // Top plot click: sets Time only by default (plus Scale/Distance when "Click Sets FoV" is On)
+    stommelCanvas.addEventListener('click', (e) => {
+      const rect = stommelCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (x < stommelPad.left || x > stommelCanvas.width - stommelPad.right || y < stommelPad.top || y > stommelCanvas.height - stommelPad.bottom) return;
+
+      const clickedLogT = Math.max(minLogT, Math.min(maxLogT, pixelToLogT(x, stommelCanvas.width)));
+      const clickedLogS = Math.max(minLogS, Math.min(maxLogS, pixelToLogS(y)));
+      activeState.logT = clickedLogT;
+
+      const targetDt = Math.pow(10, clickedLogT);
+      let targetDist = null;
+      if (clickSetsFov) {
+        activeState.logS = clickedLogS;
+        targetDist = spatialScaleToDistance(Math.pow(10, clickedLogS), horizontalFovDeg);
+        lastKnownDistanceMeters = targetDist;
+      }
+
+      drawAll();
+      setOpenSpaceTimeAndOptionalScale(targetDt, targetDist);
+    });
+
+    // Bottom plot click: sets Depth only
+    depthCanvas.addEventListener('click', (e) => {
+      const rect = depthCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      if (x < depthPad.left || x > depthCanvas.width - depthPad.right || y < depthPad.top || y > depthCanvas.height - depthPad.bottom) return;
+
+      const targetDepth = Math.max(0.5, Math.min(getMaxAxisDepth(), pPixelToDepth(y)));
+      diveToOceanDepth(targetDepth);
+    });
+
+    // Toolbar Controls
+    document.querySelectorAll('.axis-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        depthAxisMode = btn.dataset.axisMode;
+        document.querySelectorAll('.axis-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.axisMode === depthAxisMode));
+        drawAll();
+      });
+    });
+
+    document.querySelectorAll('#category-toggles .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.cat;
+        visibleCategories[cat] = !visibleCategories[cat];
+        btn.classList.toggle('inactive', !visibleCategories[cat]);
+        drawAll();
+      });
     });
 
     document.getElementById('fov-slider').addEventListener('input', (e) => {
-      const newFov = parseFloat(e.target.value);
       autoSyncFov = false;
-      updateFovAutoButton();
-      setHorizontalFovUI(newFov);
-
+      document.getElementById('fov-auto-btn').classList.remove('auto-active');
+      document.getElementById('fov-auto-btn').textContent = 'Manual';
+      setHorizontalFovUI(parseFloat(e.target.value));
       const updatedScale = distanceToSpatialScale(lastKnownDistanceMeters, horizontalFovDeg);
-      const updatedLogX = Math.max(minLogX, Math.min(maxLogX, Math.log10(Math.max(updatedScale, Math.pow(10, minLogX)))));
-      activeState = { logX: updatedLogX, logY: activeState.logY };
-      drawChart();
-
+      activeState.logS = Math.max(minLogS, Math.min(maxLogS, Math.log10(Math.max(updatedScale, Math.pow(10, minLogS)))));
+      drawAll();
       pushHorizontalFovToOpenSpace(horizontalFovDeg);
     });
 
     document.getElementById('fov-auto-btn').addEventListener('click', async () => {
       autoSyncFov = !autoSyncFov;
-      updateFovAutoButton();
-      if (autoSyncFov && isConnected) {
-        const liveFov = await fetchOpenSpaceHorizontalFov();
-        if (typeof liveFov === 'number') {
-          setHorizontalFovUI(liveFov);
-          const updatedScale = distanceToSpatialScale(lastKnownDistanceMeters, horizontalFovDeg);
-          activeState.logX = Math.max(minLogX, Math.min(maxLogX, Math.log10(Math.max(updatedScale, Math.pow(10, minLogX)))));
-          drawChart();
-        }
-      }
+      const btn = document.getElementById('fov-auto-btn');
+      btn.classList.toggle('auto-active', autoSyncFov);
+      btn.textContent = autoSyncFov ? 'Auto' : 'Manual';
+    });
+
+    document.getElementById('click-sets-fov-btn').addEventListener('click', () => {
+      clickSetsFov = !clickSetsFov;
+      const btn = document.getElementById('click-sets-fov-btn');
+      btn.classList.toggle('auto-active', clickSetsFov);
+      btn.textContent = clickSetsFov ? 'Click Sets FoV: On' : 'Click Sets FoV: Off';
     });
 
     document.getElementById('reload-csv-btn').addEventListener('click', loadPhenomenaFromCSV);
-
-    document.getElementById('reconnect-btn').addEventListener('click', () => {
-      initOpenSpaceConnection(getConfiguredPort());
-    });
-
+    document.getElementById('reconnect-btn').addEventListener('click', () => initOpenSpaceConnection(getConfiguredPort()));
     document.getElementById('port-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        initOpenSpaceConnection(getConfiguredPort());
-      }
+      if (e.key === 'Enter') { e.preventDefault(); initOpenSpaceConnection(getConfiguredPort()); }
     });
 
-    resizeCanvas();
+    function resizeCanvases() {
+      stommelCanvas.width = stommelCanvas.parentElement.clientWidth;
+      stommelCanvas.height = stommelCanvas.parentElement.clientHeight;
+      depthCanvas.width = depthCanvas.parentElement.clientWidth;
+      depthCanvas.height = depthCanvas.parentElement.clientHeight;
+      drawAll();
+    }
+
+    window.addEventListener('resize', resizeCanvases);
     window.addEventListener('DOMContentLoaded', () => {
       try {
         const savedPort = localStorage.getItem('openspace_stommel_port');
-        if (savedPort) {
-          document.getElementById('port-input').value = savedPort;
-        }
-      } catch (e) { /* ignore */ }
+        if (savedPort) document.getElementById('port-input').value = savedPort;
+      } catch (e) {}
+      resizeCanvases();
       loadPhenomenaFromCSV();
       initOpenSpaceConnection(getConfiguredPort());
     });
