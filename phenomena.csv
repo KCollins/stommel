@@ -1,0 +1,485 @@
+name,category,cx,cy,rx,ry,angleDeg,lines,labelOffsetY,rotateLabel
+Carbon & nutrient transport,biological,-5.2,0.35,0.9,0.95,-12,Carbon &|nutrient|transport,0,false
+Gene & protein expression,biological,-4.75,1.75,1.05,1.25,-10,Gene & protein|expression,0,false
+Microbial growth & metabolism,biological,-4.2,3.15,1.65,0.85,0,Microbial growth|& metabolism,0,false
+Population & food web dynamics,biological,1.85,5.75,2.35,2.15,-12,Population & food web|dynamics,0,false
+Physical/ecological interaction among benthic species,biological,-0.65,8.15,1.35,0.65,0,Physical/ecological|interaction among|benthic species,0,false
+Diffusion boundary layers,physical,-3.15,0.9,1.4,0.95,0,Diffusion|boundary layers,0,false
+Benthic boundary layers,physical,-1.65,1.75,1.15,0.72,0,Benthic|boundary layers,0,false
+Habitat-scale hydrodynamics,physical,-0.65,3.45,1.35,0.72,0,Habitat-scale|hydrodynamics,0,false
+Submesoscale eddies,physical,1.65,4.1,1.15,0.75,0,Submesoscale|eddies,0,false
+Mesoscale eddies,physical,3.45,4.5,1.45,1.0,0,Mesoscale|eddies,0,false
+Upwelling,physical,2.35,7.35,0.95,0.78,0,Upwelling,0,false
+Biological pump,coupled,3.1,5.95,1.65,1.15,35,Biological pump,0,true
+Biogeochemical cycles,coupled,5.35,6.1,1.0,1.45,0,Biogeochemical|cycles,0,false
+Eutrophication and other pollutants,coupled,3.35,8.65,0.88,0.85,0,Eutrophication|and other|pollutants,0,false
+Ocean warming and acidification,coupled,5.45,9.45,1.05,0.65,0,Ocean warming|and acidification,0,false
+Models 1 & 2: Proteome allocation,models,-4.75,1.75,1.15,1.35,-10,"1, 2: Proteome|allocation",-0.65,false
+Model 3: FBA models,models,-4.5,2.35,0.95,0.75,0,3: FBA models,0.25,false
+Model 4: Picophytoplankton pop.,models,-4.45,3.35,1.25,1.45,0,4: Picophyto-|plankton pop.,0.65,false
+Model 5: Microbial / microfluidics,models,-2.05,3.1,1.35,1.85,-15,5: Microbial /|microfluidics,0,false
+Model 6: High-res physical,models,0.35,3.25,1.75,1.55,-10,6: High-res|physical,-0.65,false
+Model 7: Individual-based pop.,models,3.35,4.55,2.35,2.85,-12,7: Individual-|based pop.,-1.85,false
+Model 8: Regional models,models,3.05,5.55,1.65,2.95,-10,8: Regional|models,-2.1,false
+Model 9: Earth System models,models,5.2,6.15,1.05,2.85,0,9: Earth System|models,-2.05,false
+```[cite: 1]
+
+---
+
+### 2. Updated HTML (`bgc.html`)
+This keeps all of your OpenSpace WebSocket/API logic, FoV syncing, reverse sync, and styling intact, while adding:
+* A `CSV_URL` constant at the top of the `<script>` (defaults to `./phenomena.csv`, with a cache-busting query parameter so GitHub updates appear immediately).
+* A zero-dependency CSV parser that handles quoted commas (like `"1, 2: Proteome|allocation"`).
+* Dynamic rendering and a small **CSV reload** button next to the Reference Figure button.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenSpace Spatiotemporal Log-Log Navigator</title>
+  
+  <script src="https://unpkg.com/openspace-api-js@latest/dist/openspace-api.js" 
+          onerror="console.warn('CDN offline or blocked. Falling back to native WebSocket driver.');"></script>
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0b0e14;
+      color: #e0e6ed;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      padding: 10px 20px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    h1 { font-size: 1.05rem; font-weight: 600; color: #58a6ff; }
+    .status-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: #8b949e;
+    }
+    .header-control input[type="number"] {
+      width: 56px;
+      background: transparent;
+      border: none;
+      color: #e0e6ed;
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      outline: none;
+      text-align: center;
+    }
+    .header-control input[type="number"]::-webkit-inner-spin-button,
+    .header-control input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .header-control input[type="range"] {
+      width: 82px;
+      accent-color: #58a6ff;
+      cursor: pointer;
+    }
+    #fov-val {
+      min-width: 34px;
+      text-align: right;
+      color: #e0e6ed;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-btn {
+      background: #21262d;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .mini-btn:hover {
+      background: #292f38;
+      border-color: #58a6ff;
+      color: #58a6ff;
+    }
+    .mini-btn.auto-active {
+      border-color: #1f6feb;
+      color: #58a6ff;
+    }
+    #sync-badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 10px;
+      background: #21262d;
+      color: #8b949e;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #30363d;
+    }
+    #sync-badge.active {
+      color: #58a6ff;
+      border-color: #1f6feb;
+    }
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8b949e;
+    }
+    #sync-badge.active .pulse-dot {
+      background: #58a6ff;
+      box-shadow: 0 0 6px #58a6ff;
+    }
+    #status-badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #3d1a1a;
+      color: #ff7b72;
+      transition: all 0.3s ease;
+    }
+    #status-badge.connected {
+      background: #123d1c;
+      color: #56d364;
+    }
+
+    /* --- Main Chart Canvas Area --- */
+    #container {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+    /* --- Bottom Control & Readout Deck --- */
+    #control-deck {
+      background: #12161f;
+      border-top: 1px solid #30363d;
+      padding: 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .deck-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .legend-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #csv-status {
+      font-size: 0.75rem;
+      color: #8b949e;
+    }
+    #csv-status.error {
+      color: #ff7b72;
+    }
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #c9d1d9;
+      font-size: 0.78rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .toggle-btn:hover {
+      border-color: #58a6ff;
+    }
+    .toggle-btn.inactive {
+      opacity: 0.4;
+      background: #0d1117;
+      text-decoration: line-through;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch.dashed {
+      background: transparent;
+      border: 1.5px dashed #a3adb8;
+    }
+
+    /* --- Hover Readout Box --- */
+    #readout-panel {
+      width: 100%;
+      min-height: 54px;
+      max-height: 54px;
+      background: #0d1117;
+      border: 1px solid #262c36;
+      border-radius: 6px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.8rem;
+      overflow-y: auto;
+    }
+    #cursor-coords {
+      color: #8b949e;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      border-right: 1px solid #30363d;
+      padding-right: 12px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+    #cursor-coords strong {
+      color: #c9d1d9;
+      font-weight: 600;
+    }
+    #hovered-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .phenom-pill {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .placeholder-text {
+      color: #6e7681;
+      font-style: italic;
+      font-size: 0.76rem;
+      padding-top: 2px;
+    }
+
+    /* --- Reference Figure Button --- */
+    .ref-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: #21262d;
+      color: #58a6ff;
+      border: 1px solid #30363d;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .ref-btn:hover {
+      background: #292f38;
+      border-color: #58a6ff;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>OpenSpace Stommel Diagram Navigator</h1>
+    <div class="status-container">
+      <div class="header-control" title="Camera Horizontal Field of View (auto-synced from OpenSpace when available, or drag to override/push)">
+        <label for="fov-slider">H-FoV:</label>
+        <input type="range" id="fov-slider" min="10" max="140" step="1" value="80" />
+        <span id="fov-val">80°</span>
+        <button id="fov-auto-btn" class="mini-btn auto-active" type="button" title="Toggle live FoV sync from OpenSpace">Auto</button>
+      </div>
+      <div class="header-control" title="OpenSpace WebSocket Port">
+        <label for="port-input">Port:</label>
+        <input type="number" id="port-input" value="4682" min="1" max="65535" />
+        <button id="reconnect-btn" class="mini-btn" type="button">Reconnect</button>
+      </div>
+      <div id="sync-badge">
+        <span class="pulse-dot"></span>
+        <span id="sync-text">Sync: Idle</span>
+      </div>
+      <div id="status-badge">Connecting to OpenSpace...</div>
+    </div>
+  </header>
+
+  <div id="container">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <div id="control-deck">
+    <div class="deck-top-row">
+      <div class="legend-group" id="category-toggles">
+        <button class="toggle-btn" data-cat="biological">
+          <span class="swatch" style="background: #56d364;"></span>
+          Biological
+        </button>
+        <button class="toggle-btn" data-cat="physical">
+          <span class="swatch" style="background: #6cb6ff;"></span>
+          Physical
+        </button>
+        <button class="toggle-btn" data-cat="coupled">
+          <span class="swatch" style="background: #b8e986;"></span>
+          Coupled Physico-Chem &amp; Bio
+        </button>
+        <button class="toggle-btn" data-cat="models">
+          <span class="swatch dashed"></span>
+          Models (1–9)
+        </button>
+      </div>
+
+      <div class="right-actions">
+        <span id="csv-status">Loading CSV...</span>
+        <button id="reload-csv-btn" class="ref-btn" type="button" title="Re-fetch phenomena.csv">Reload CSV</button>
+        <a href="./stommel-figure.png" target="_blank" rel="noopener noreferrer" class="ref-btn" title="Open original reference figure in a new tab">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.75-3.75-1.543-1.543A.25.25 0 0 1 10.604 1Z"/>
+          </svg>
+          Reference Figure
+        </a>
+      </div>
+    </div>
+
+    <div id="readout-panel">
+      <div id="cursor-coords">Hover chart to inspect</div>
+      <div id="hovered-items">
+        <span class="placeholder-text">No phenomena under cursor</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- CSV Configuration ---
+    // If hosting on GitHub Pages, './phenomena.csv' automatically reads from the same repo.
+    // To pull directly from a separate GitHub repo/branch, replace with the raw URL:
+    // const CSV_URL = 'https://raw.githubusercontent.com/<user>/<repo>/<branch>/phenomena.csv';
+    const CSV_URL = './phenomena.csv';
+
+    // --- Engine & Sync State ---
+    let currentPort = 4682;
+    let openspaceApiInstance = null;
+    let openspace = null;
+    let nativeSocket = null;
+    let reconnectTimer = null;
+    let connectionGeneration = 0;
+    let isConnected = false;
+
+    let syncInterval = null;
+    let userClickTimer = null;
+    let glideAnimFrame = null;
+    let isUserInteracting = false;
+
+    // Camera Horizontal FoV (degrees) & live surface distance tracking
+    let horizontalFovDeg = 80;
+    let autoSyncFov = true;
+    let resolvedFovProperty = null;
+    let lastKnownDistanceMeters = 300000;
+
+    const FOV_PROPERTY_CANDIDATES = [
+      "NavigationHandler.OrbitalNavigator.Camera.HorizontalFov",
+      "NavigationHandler.Camera.HorizontalFov",
+      "RenderEngine.Camera.HorizontalFov"
+    ];
+
+    function distanceToSpatialScale(distanceMeters, fovDeg = horizontalFovDeg) {
+      const halfRad = (Math.max(1, Math.min(175, fovDeg)) * Math.PI) / 360;
+      return 2 * Math.max(1e-9, distanceMeters) * Math.tan(halfRad);
+    }
+
+    function spatialScaleToDistance(scaleMeters, fovDeg = horizontalFovDeg) {
+      const halfRad = (Math.max(1, Math.min(175, fovDeg)) * Math.PI) / 360;
+      const denom = 2 * Math.tan(halfRad);
+      return denom > 0 ? Math.max(1e-9, scaleMeters / denom) : scaleMeters;
+    }
+
+    function getConfiguredPort() {
+      const input = document.getElementById('port-input');
+      const parsed = parseInt(input.value, 10);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
+        return parsed;
+      }
+      input.value = currentPort;
+      return currentPort;
+    }
+
+    function setHorizontalFovUI(deg) {
+      horizontalFovDeg = Math.max(10, Math.min(140, deg));
+      document.getElementById('fov-slider').value = Math.round(horizontalFovDeg);
+      document.getElementById('fov-val').textContent = `${Math.round(horizontalFovDeg)}°`;
+    }
+
+    function updateFovAutoButton() {
+      const btn = document.getElementById('fov-auto-btn');
+      btn.classList.toggle('auto-active', autoSyncFov);
+      btn.textContent = autoSyncFov ? 'Auto' : 'Manual';
+    }
+
+    async function fetchOpenSpaceHorizontalFov() {
+      if (!openspace || typeof openspace.getPropertyValue !== 'function') return null;
+
+      const candidates = resolvedFovProperty
+        ? [resolvedFovProperty]
+        : FOV_PROPERTY_CANDIDATES;
+
+      for (const propPath of candidates) {
+        try {
+          const res = await openspace.getPropertyValue(propPath);
+          const val = (res && typeof res === 'object' && 'Value' in res) ? res.Value : res;
+          if (typeof val === 'number' && Number.isFinite(val) && val > 0 && val < 180) {
+            resolvedFovProperty = propPath;
+            return val;
+          }
+        } catch (e) {
+          // Try next candidate path
+        }
+      }
+      return null;
+    }
+
+    async function pushHorizontalFovToOpenSpace(fovDeg) {
+      if (!isConnected) return;
+      const propPath = resolvedFovProperty || FOV_PROPERTY_CANDIDATES[0];
+
+      if (openspace && typeof openspace.setPropertyValueSingle === 'function') {
+        try {
